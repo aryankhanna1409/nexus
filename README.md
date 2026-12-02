@@ -17,6 +17,13 @@ PostgreSQL, Redis and a React dashboard. It audits every AI decision and agent a
 - writes incident reports;
 - lets a policy-gated agent remediate, with a human approving or fully autonomously.
 
+> **nexus or A.T.H.E.N.A.?** Both repos share the same core (C call-log library, KPI anomaly
+> detection, correlation, tool-driven RCA, policy-gated agent). nexus is the lean version that
+> stays fully interpretable: statistical detectors only, so every alert can be traced to a rule.
+> [A.T.H.E.N.A.](https://github.com/aryankhanna1409/a.t.h.e.n.a) is the extended platform built on
+> top of it, adding learned detectors (Isolation Forest and GRU), human approval in Slack or Teams,
+> a Jenkins CI/CD pipeline and a measured evaluation against injected faults.
+
 It covers the project's three goals:
 
 1. **C library for call-log analysis, with AI-driven root-cause investigation**: `c-library/`, `backend/app/rca/`
