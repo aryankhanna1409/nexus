@@ -73,8 +73,8 @@ class CommandRunner:
         return {"PATH": "/usr/bin:/bin", "HOME": str(self.workspace), "LANG": "C.UTF-8",
                 "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1", "GIT_CONFIG_NOSYSTEM": "1",
                 "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_TERMINAL_PROMPT": "0",
-                "GIT_AUTHOR_NAME": "aegis-agent", "GIT_AUTHOR_EMAIL": "agent@aegis.invalid",
-                "GIT_COMMITTER_NAME": "aegis-agent", "GIT_COMMITTER_EMAIL": "agent@aegis.invalid"}
+                "GIT_AUTHOR_NAME": "athena-agent", "GIT_AUTHOR_EMAIL": "agent@athena.invalid",
+                "GIT_COMMITTER_NAME": "athena-agent", "GIT_COMMITTER_EMAIL": "agent@athena.invalid"}
 
     def _check(self, program: str, args: Sequence[str]) -> list[str]:
         if program not in self.executables:

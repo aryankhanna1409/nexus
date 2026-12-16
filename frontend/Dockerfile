@@ -1,4 +1,4 @@
-# Aegis-Net dashboard: build (with tests) in Node, serve with nginx.
+# ATHENA dashboard: build (with tests) in Node, serve with nginx.
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

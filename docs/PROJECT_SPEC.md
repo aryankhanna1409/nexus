@@ -18,7 +18,7 @@ The project should be technically substantial enough to demonstrate software eng
 
 Name the project:
 
-**Aegis-Net**
+**ATHENA**
 
 The platform should simulate/ingest operational data from a telecommunications/network environment and automatically:
 
@@ -880,7 +880,7 @@ Use proper relational tables for important entities while allowing JSON fields f
 Use a clean monorepo:
 
 ```text
-nexus-ai/
+athena-ai/
 │
 ├── README.md
 ├── docker-compose.yml

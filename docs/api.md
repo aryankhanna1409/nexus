@@ -5,13 +5,13 @@ Interactive OpenAPI documentation is served by the backend at `/docs` (JSON at `
 ## Authentication
 
 Send `Authorization: Bearer <token>`. Tokens are configured as `name:role:sha256(token)` entries in
-`AEGIS_API_TOKENS` (`make env` or `scripts/hash_token.py`). Roles are ordered: viewer < operator < approver < admin.
+`ATHENA_API_TOKENS` (`make env` or `scripts/hash_token.py`). Roles are ordered: viewer < operator < approver < admin.
 Missing or invalid tokens get `401`; insufficient roles get `403`. Both are written to the audit log.
 
 ## Typical session
 
 ```bash
-TOKEN=$(grep ^operator= .aegis-tokens | cut -d= -f2-)
+TOKEN=$(grep ^operator= .athena-tokens | cut -d= -f2-)
 H="Authorization: Bearer $TOKEN"
 curl -s -H "$H" -X POST localhost:8000/api/pipeline/run -H 'Content-Type: application/json' -d '{"scenario":"seeded"}'
 curl -s -H "$H" localhost:8000/api/incidents

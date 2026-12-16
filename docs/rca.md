@@ -33,4 +33,4 @@ is clearly labelled `mock` in every output.
 - `openai`: Chat Completions with strict function tools.
 - `local`: an OpenAI-compatible endpoint.
 
-Live calls are only covered by the opt-in test `AEGIS_RUN_LIVE_LLM_TESTS=1`.
+Live calls are only covered by the opt-in test `ATHENA_RUN_LIVE_LLM_TESTS=1`.

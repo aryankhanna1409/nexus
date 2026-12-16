@@ -78,7 +78,7 @@ def test_rate_limit(tmp_path: Path) -> None:
     assert harness.get("/api/incidents", role="admin").status_code == 200  # type: ignore[attr-defined]  # own bucket
     assert all(harness.client.get("/api/health").status_code == 200 for _ in range(10))  # exempt
     metrics = harness.client.get("/metrics").text
-    assert "aegis_rate_limited_total 3.0" in metrics
+    assert "athena_rate_limited_total 3.0" in metrics
 
 
 def test_memory_rate_limiter_windows(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -122,15 +122,15 @@ def test_redis_rate_limiter_and_fallback() -> None:
     fake = _FakeRedis()
     limiter = RedisRateLimiter(fake)
     assert [limiter.hit("k", 2)[0] for _ in range(3)] == [True, True, False]
-    assert any(k.startswith("aegis:rl:k:") for k in fake.store)
+    assert any(k.startswith("athena:rl:k:") for k in fake.store)
     fake.fail = True
     assert limiter.hit("other", 1)[0] is True and limiter.degraded
     assert limiter.hit("other", 1)[0] is False  # fallback still enforces the limit
 
 
-@pytest.mark.skipif(not os.environ.get("AEGIS_TEST_REDIS_URL"), reason="set AEGIS_TEST_REDIS_URL for a live Redis test")
+@pytest.mark.skipif(not os.environ.get("ATHENA_TEST_REDIS_URL"), reason="set ATHENA_TEST_REDIS_URL for a live Redis test")
 def test_live_redis_rate_limiter() -> None:
-    limiter = RedisRateLimiter.from_url(os.environ["AEGIS_TEST_REDIS_URL"])
+    limiter = RedisRateLimiter.from_url(os.environ["ATHENA_TEST_REDIS_URL"])
     key = f"live-{os.getpid()}"
     assert [limiter.hit(key, 3)[0] for _ in range(4)] == [True, True, True, False]
     assert not limiter.degraded
@@ -172,7 +172,7 @@ def test_injection_strings_are_rejected(api: ApiHarness, value: str) -> None:
 
 
 def test_secrets_never_exposed(api: ApiHarness, caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, logger="aegis")
+    caplog.set_level(logging.INFO, logger="athena")
     bodies = [api.client.get("/api/health").text, api.client.get("/openapi.json").text,
               api.get("/api/agent/status").text, api.client.get("/metrics").text,  # type: ignore[attr-defined]
               api.client.get("/api/incidents", headers={"Authorization": "Bearer wrong-token"}).text]
@@ -189,7 +189,7 @@ def test_secrets_never_exposed(api: ApiHarness, caplog: pytest.LogCaptureFixture
 def test_structured_access_log(api: ApiHarness, caplog: pytest.LogCaptureFixture) -> None:
     from app.observability.logging import JsonFormatter
 
-    caplog.set_level(logging.INFO, logger="aegis")
+    caplog.set_level(logging.INFO, logger="athena")
     api.client.get("/api/incidents/INC-2026-001", headers={**api.headers("viewer"), "X-Request-ID": "log-test-1"})
     record = next(r for r in caplog.records if getattr(r, "route", None) == "/api/incidents/{incident_id}")
     line = json.loads(JsonFormatter().format(record))
@@ -198,7 +198,7 @@ def test_structured_access_log(api: ApiHarness, caplog: pytest.LogCaptureFixture
 
 
 def test_rca_and_agent_logs_carry_incident_and_run_ids(api: ApiHarness, caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, logger="aegis")
+    caplog.set_level(logging.INFO, logger="athena")
     api.post("/api/incidents/INC-2026-001/investigate")
     from app.observability.logging import JsonFormatter
 
@@ -212,7 +212,7 @@ def test_rca_and_agent_logs_carry_incident_and_run_ids(api: ApiHarness, caplog: 
 def test_prometheus_metrics(api: ApiHarness) -> None:
     api.get("/api/incidents/INC-2026-001")
     text = api.client.get("/metrics").text
-    assert 'aegis_http_requests_total{method="GET",route="/api/incidents/{incident_id}",status="200"}' in text
-    assert "aegis_http_request_duration_seconds_bucket" in text
+    assert 'athena_http_requests_total{method="GET",route="/api/incidents/{incident_id}",status="200"}' in text
+    assert "athena_http_request_duration_seconds_bucket" in text
     assert "INC-2026-001" not in text  # route templates, not raw paths (bounded cardinality)
-    assert "aegis_agent_actions_total" in text and "aegis_rca_runs_total" in text
+    assert "athena_agent_actions_total" in text and "athena_rca_runs_total" in text

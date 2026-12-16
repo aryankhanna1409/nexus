@@ -55,10 +55,10 @@ def test_sqlite_migration_upgrade_downgrade_and_no_drift(tmp_path: Path) -> None
     command.upgrade(cfg, "head")
 
 
-@pytest.mark.skipif(not os.environ.get("AEGIS_TEST_POSTGRES_URL"),
-                    reason="set AEGIS_TEST_POSTGRES_URL to run against PostgreSQL")
+@pytest.mark.skipif(not os.environ.get("ATHENA_TEST_POSTGRES_URL"),
+                    reason="set ATHENA_TEST_POSTGRES_URL to run against PostgreSQL")
 def test_postgres_migration_and_pipeline(tmp_path: Path) -> None:
-    url = os.environ["AEGIS_TEST_POSTGRES_URL"]
+    url = os.environ["ATHENA_TEST_POSTGRES_URL"]
     cfg = alembic_config(url)
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")
@@ -90,7 +90,7 @@ def test_token_specs_and_secret_hygiene() -> None:
 
 def test_settings_from_env() -> None:
     env = {"DATABASE_URL": "sqlite:///x.db", "LLM_PROVIDER": "Anthropic", "AGENT_ALLOW_HIGH_RISK": "true",
-           "AEGIS_API_TOKENS": f"a:admin:{'d' * 64}"}
+           "ATHENA_API_TOKENS": f"a:admin:{'d' * 64}"}
     settings = Settings.from_env(env)
     assert settings.llm_provider == "anthropic" and settings.agent_allow_high_risk is True
     assert settings.api_tokens[0].role is Role.ADMIN

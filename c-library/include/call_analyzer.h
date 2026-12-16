@@ -1,5 +1,5 @@
 /*
- * call_analyzer.h - Aegis-Net call-log (CDR) analysis library.
+ * call_analyzer.h - ATHENA call-log (CDR) analysis library.
  *
  * Conventions
  *   - Functions returning int return CA_OK (0) or a negative CaStatus.
@@ -62,7 +62,7 @@ typedef enum {
     CA_ERR_LIMIT = -7
 } CaStatus;
 
-/* Status-code classes (SIP-inspired, defined by Aegis-Net):
+/* Status-code classes (SIP-inspired, defined by ATHENA):
  *   200-299 completed, 900-999 dropped after establishment,
  *   300-899 setup failure, 100-199 provisional/unknown. */
 typedef enum {

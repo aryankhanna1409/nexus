@@ -1,4 +1,4 @@
-"""Python binding for libcallanalyzer (Aegis-Net call-log analysis in C).
+"""Python binding for libcallanalyzer (ATHENA call-log analysis in C).
 
     from call_analyzer import analyze_call_log
     result = analyze_call_log("data/call_logs/call_logs.csv")

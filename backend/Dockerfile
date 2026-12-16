@@ -1,5 +1,5 @@
-# Aegis-Net backend image. Build context: repository root.
-#   docker build -f backend/Dockerfile -t aegis-backend .
+# ATHENA backend image. Build context: repository root.
+#   docker build -f backend/Dockerfile -t athena-backend .
 
 # ---- Stage 1: compile and test the C call-analysis library -------------------------------
 FROM python:3.12-slim AS callanalyzer
@@ -19,8 +19,8 @@ FROM python:3.12-slim AS runtime
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git \
  && rm -rf /var/lib/apt/lists/* \
- && useradd --create-home --uid 10001 aegis \
- && mkdir -p /data && chown aegis:aegis /data
+ && useradd --create-home --uid 10001 athena \
+ && mkdir -p /data && chown athena:athena /data
 COPY --from=callanalyzer /opt/callanalyzer/lib/ /usr/local/lib/
 RUN ldconfig
 WORKDIR /app
@@ -31,9 +31,9 @@ COPY backend/ backend/
 COPY demo-workspace/ demo-workspace/
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    AEGIS_DATA_DIR=/data \
+    ATHENA_DATA_DIR=/data \
     AGENT_WORKSPACE_ROOT=/data/agent-workspaces
-USER aegis
+USER athena
 WORKDIR /app/backend
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \

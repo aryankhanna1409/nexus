@@ -45,7 +45,7 @@ class ApiHarness:
 
 
 def make_harness(tmp: Path, database_url: str | None = None, **overrides: object) -> ApiHarness:
-    url = database_url or f"sqlite:///{tmp / 'aegis.db'}"
+    url = database_url or f"sqlite:///{tmp / 'athena.db'}"
     migrate(url)
     tokens = {role: generate_token() for role in ROLES}
     spec = ",".join(f"test-{role}:{role}:{hash_token(token)}" for role, token in tokens.items())

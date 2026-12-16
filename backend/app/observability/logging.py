@@ -9,7 +9,7 @@ from typing import Any
 
 from app.observability.context import agent_run_id_var, incident_id_var, request_id_var
 
-LOGGER_NAME = "aegis"
+LOGGER_NAME = "athena"
 CONTEXT_FIELDS = ("request_id", "incident_id", "agent_run_id")
 _RESERVED = (set(vars(logging.LogRecord("", 0, "", 0, "", None, None))) | {"message", "asctime"}
              | set(CONTEXT_FIELDS))
@@ -51,10 +51,10 @@ class JsonFormatter(logging.Formatter):
 def configure_logging(level: str = "INFO") -> logging.Logger:
     _install_record_factory()
     logger = logging.getLogger(LOGGER_NAME)
-    if not any(getattr(h, "_aegis", False) for h in logger.handlers):
+    if not any(getattr(h, "_athena", False) for h in logger.handlers):
         handler = logging.StreamHandler()
         handler.setFormatter(JsonFormatter())
-        handler._aegis = True  # type: ignore[attr-defined]
+        handler._athena = True  # type: ignore[attr-defined]
         logger.addHandler(handler)
     logger.setLevel(level)
     logger.propagate = True  # lets test harnesses capture records

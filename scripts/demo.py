@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aegis-Net offline end-to-end demo (`make demo`).
+"""ATHENA offline end-to-end demo (`make demo`).
 
 Runs the 13 steps of spec §23 against the real FastAPI application in-process,
 with a fresh SQLite database, the deterministic mock LLM provider and synthetic
@@ -76,7 +76,7 @@ class Demo:
         print(textwrap.indent(text, "     "))
 
     def run(self) -> int:
-        print("Aegis-Net offline demo — synthetic data, deterministic mock LLM provider, simulated rollback")
+        print("ATHENA offline demo — synthetic data, deterministic mock LLM provider, simulated rollback")
 
         self.step("Generate realistic telemetry, inject the seeded incident, analyse call logs, detect, correlate")
         run = self.call("POST", "/api/pipeline/run", "operator", {"scenario": "seeded", "seed": 7}, expect=201)

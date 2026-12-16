@@ -1,5 +1,5 @@
 {
-  "notice": "Synthetic advisory database for the Aegis-Net demo. DEMO-CVE identifiers and package names are fictional and do not describe real vulnerabilities.",
+  "notice": "Synthetic advisory database for the ATHENA demo. DEMO-CVE identifiers and package names are fictional and do not describe real vulnerabilities.",
   "advisories": [
     {"id": "DEMO-CVE-2026-0001", "package": "netparse", "vulnerable_below": "1.4.3", "affected_from": "1.0.0",
      "severity": "CRITICAL", "summary": "Out-of-bounds read when parsing malformed IPv6 extension headers (synthetic).",

@@ -55,7 +55,7 @@ class RedisRateLimiter:
     def hit(self, key: str, limit: int, window_seconds: int = 60) -> tuple[bool, int]:
         now = int(time.time())
         window = now - now % window_seconds
-        redis_key = f"aegis:rl:{key}:{window}"
+        redis_key = f"athena:rl:{key}:{window}"
         try:
             pipe = self.client.pipeline()
             pipe.incr(redis_key)

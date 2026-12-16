@@ -1,1 +1,1 @@
-"""Aegis-Net backend application package."""
+"""ATHENA backend application package."""

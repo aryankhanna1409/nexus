@@ -6,7 +6,7 @@ import { StatusDot } from "./common";
 const NAV = [
   ["/", "Dashboard"], ["/network", "Network Overview"], ["/calls", "Call Analytics"], ["/anomalies", "Anomalies"],
   ["/incidents", "Incidents"], ["/rca", "Root Cause Analysis"], ["/reports", "AI Reports"],
-  ["/agent", "DevSecOps Agent"], ["/security", "Security"], ["/audit", "Audit Log"],
+  ["/agent", "DevSecOps Agent"], ["/alerts", "Slack / Teams Alerts"], ["/security", "Security"], ["/audit", "Audit Log"],
 ] as const;
 
 export function Layout({ onLogout }: { onLogout: () => void }) {
@@ -14,7 +14,7 @@ export function Layout({ onLogout }: { onLogout: () => void }) {
   return (
     <div className="flex min-h-screen">
       <nav className="w-56 shrink-0 border-r border-noc-line bg-noc-panel p-4" aria-label="Main">
-        <div className="mb-6 text-lg font-bold tracking-wide">AEGIS<span className="text-sky-400">-NET</span></div>
+        <div className="mb-6 text-lg font-bold tracking-wide">ATHENA<span className="text-sky-400">-NET</span></div>
         <ul className="space-y-1">
           {NAV.map(([to, label]) => (
             <li key={to}>

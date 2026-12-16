@@ -6,6 +6,6 @@ into a disposable directory under `AGENT_WORKSPACE_ROOT`, initialises a
 private git repository there, and works on that copy.
 
 Dependencies in `requirements.txt` are fictional package names. They are never
-installed. The security scanner checks them against Aegis-Net's synthetic
+installed. The security scanner checks them against ATHENA's synthetic
 advisory database, whose identifiers use the `DEMO-CVE-` prefix and do not
 refer to real vulnerabilities.

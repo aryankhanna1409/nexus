@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic synthetic call-log (CDR) generator for Aegis-Net.
+"""Deterministic synthetic call-log (CDR) generator for ATHENA.
 
 Produces CSV in the libcallanalyzer schema:
 
