@@ -45,7 +45,7 @@ CORE_KPIS = ("packet_loss_pct", "latency_ms", "call_drop_rate", "throughput_mbps
 SUMMARY_SYSTEM = ("Write a 3-4 sentence executive summary of a network incident for an operations "
                   "audience. Use only facts and numbers present in the JSON context; do not add numbers. "
                   "Describe the root cause as the leading hypothesis with its confidence, not as a fact.")
-DATA_NOTICE = "Generated from synthetic demonstration data (Aegis-Net simulator); not production telemetry."
+DATA_NOTICE = "Generated from synthetic demonstration data (ATHENA simulator); not production telemetry."
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
 

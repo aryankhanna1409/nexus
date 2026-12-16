@@ -1,7 +1,7 @@
 # libcallanalyzer
 
 C11 library for parsing, validating, aggregating and screening call-detail
-records (CDRs) for Aegis-Net. The Python backend loads it as a shared library
+records (CDRs) for ATHENA. The Python backend loads it as a shared library
 (`libcallanalyzer.so`) via ctypes; all CDR number-crunching happens here.
 
 ## Build and test

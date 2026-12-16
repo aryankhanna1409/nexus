@@ -26,8 +26,8 @@ export function Login({ onLogin }: { onLogin: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center">
       <form onSubmit={submit} className="panel w-96 space-y-4">
-        <h1 className="text-xl font-bold">Aegis-Net NOC</h1>
-        <p className="text-sm text-noc-muted">Enter an API token (see <code>.aegis-tokens</code> after <code>make env</code>).</p>
+        <h1 className="text-xl font-bold">ATHENA NOC</h1>
+        <p className="text-sm text-noc-muted">Enter an API token (see <code>.athena-tokens</code> after <code>make env</code>).</p>
         <label className="block">
           <span className="label">API token</span>
           <input type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off"

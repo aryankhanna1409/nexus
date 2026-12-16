@@ -2,7 +2,7 @@
 .env
 .env.*
 !.env.example
-.aegis-tokens
+.athena-tokens
 **/__pycache__
 **/.pytest_cache
 **/.mypy_cache

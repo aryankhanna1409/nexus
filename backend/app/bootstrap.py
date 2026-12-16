@@ -1,4 +1,4 @@
-"""Loads the seeded demo incident into an empty database (AEGIS_BOOTSTRAP_DEMO=true)."""
+"""Loads the seeded demo incident into an empty database (ATHENA_BOOTSTRAP_DEMO=true)."""
 
 from __future__ import annotations
 

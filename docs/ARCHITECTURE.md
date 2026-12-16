@@ -1,4 +1,4 @@
-# Aegis-Net Architecture
+# ATHENA Architecture
 
 This document describes components, data flow, and the contracts between them.
 Where a contract is implemented in code, the code is authoritative and this
@@ -137,7 +137,7 @@ timestamp,caller,callee,cell_id,duration,status_code,signal_strength,packet_loss
 | signal_strength | integer dBm | −150–0 |
 | packet_loss | integer percent | 0–100 |
 
-Status-code classification (SIP-inspired, defined by Aegis-Net):
+Status-code classification (SIP-inspired, defined by ATHENA):
 
 | Range | Class | Meaning |
 |---|---|---|
@@ -313,7 +313,7 @@ Per point, in time order (`detectors.evaluate_series`):
   (0.5 at threshold, same mapping as the C library) and `related_metrics`
   (same-cell episodes overlapping within 15 min), plus id, cell, node,
   start/end, detectors and points.
-- Isolation Forest / DBSCAN (optional in spec §6) are not implemented.
+- Learned detectors (Isolation Forest + GRU forecaster) are in `backend/app/ml/`; see the README section "Learned detectors". DBSCAN is not implemented.
 
 ### 3.3b Correlation engine (`backend/app/analytics/correlation.py`) — implemented (M5)
 
@@ -391,7 +391,7 @@ unchanged echo, `ToolResultsMessage`). Errors are normalised to
 Vendor SDKs are optional (`backend/requirements-llm.txt`). The request
 shapes were checked against the installed SDK signatures (anthropic 1.15.0,
 openai 3.35.1). Live API calls are covered only by an opt-in test
-(`AEGIS_RUN_LIVE_LLM_TESTS=1`), which was **not executed** in this
+(`ATHENA_RUN_LIVE_LLM_TESTS=1`), which was **not executed** in this
 environment (no key).
 
 **RCA tools** (`rca/tools.py`, spec §8 names): `get_call_statistics`,
@@ -574,7 +574,7 @@ allocated globally in sequence (`INC-2026-001`, `INC-2026-002`, …).
 
 Auth:
 - `Authorization: Bearer <token>`. Tokens are configured only as SHA-256
-  hashes in `AEGIS_API_TOKENS` (`name:role:hash`; `scripts/hash_token.py`)
+  hashes in `ATHENA_API_TOKENS` (`name:role:hash`; `scripts/hash_token.py`)
   and compared in constant time.
 - Roles are ordered: viewer < operator < approver < admin.
 - 401 and 403 responses are written to the audit log (`auth.denied`,
@@ -617,30 +617,30 @@ ASGI middleware, outermost first:
    `Cache-Control: no-store` and `CSP: default-src 'none'` unless already
    set.
 3. `BodySizeLimitMiddleware` returns 413 when `Content-Length` exceeds
-   `AEGIS_MAX_REQUEST_BYTES` (default 1 MB), or when a streamed or chunked
+   `ATHENA_MAX_REQUEST_BYTES` (default 1 MB), or when a streamed or chunked
    body grows past it.
 4. `RateLimitMiddleware` applies a fixed per-minute window keyed by a SHA-256
    prefix of the Authorization header, or by client IP when absent
-   (`AEGIS_RATE_LIMIT_PER_MINUTE`, default 120; the Docker stack uses 600).
+   (`ATHENA_RATE_LIMIT_PER_MINUTE`, default 120; the Docker stack uses 600).
    It returns 429 with `Retry-After`. `/api/health` and `/metrics` are
    exempt.
    - **Backend:** Redis when `REDIS_URL` is set. On Redis errors it falls
      back to an in-process limiter and logs, so it neither fails open nor
      returns errors.
    - **Verification:** tested against a live `redis:7` (7.4.11) via the
-     opt-in `AEGIS_TEST_REDIS_URL` test.
+     opt-in `ATHENA_TEST_REDIS_URL` test.
 
-**Logging:** JSON lines on logger `aegis`. A log-record factory stamps
+**Logging:** JSON lines on logger `athena`. A log-record factory stamps
 `request_id`, `incident_id` and `agent_run_id` (context variables set by
 the request middleware, the RCA endpoint and the agent run loop) onto every
 record when it is created, so deferred formatting keeps them. Tokens and
 API keys are never logged (tested).
 
 **Metrics:** `/metrics` (Prometheus text format, one registry per app) exposes:
-- `aegis_http_requests_total{method,route,status}`;
-- `aegis_http_request_duration_seconds`;
-- `aegis_http_errors_total`, `aegis_rate_limited_total`;
-- `aegis_agent_actions_total{tool,status}`, `aegis_rca_runs_total{provider,status}`.
+- `athena_http_requests_total{method,route,status}`;
+- `athena_http_request_duration_seconds`;
+- `athena_http_errors_total`, `athena_rate_limited_total`;
+- `athena_agent_actions_total{tool,status}`, `athena_rca_runs_total{provider,status}`.
 
 Route labels use templates (bounded cardinality). `/metrics` is
 unauthenticated but contains no identifiers or secrets. In Docker it is not
@@ -709,7 +709,7 @@ Local development (WSL2):
 Docker (`docker compose up --build`) — implemented M11 (backend, PostgreSQL, Redis):
 
 ```bash
-make env                    # once: writes .env (hashed tokens, Postgres password) + .aegis-tokens (raw tokens, 0600)
+make env                    # once: writes .env (hashed tokens, Postgres password) + .athena-tokens (raw tokens, 0600)
 docker compose up --build   # or: make docker-up
 make docker-smoke           # isolated build + API smoke test + teardown (does not touch .env)
 ```
@@ -718,13 +718,13 @@ make docker-smoke           # isolated build + API smoke test + teardown (does n
 |---|---|---|
 | `postgres` | `postgres:16` | volume `pgdata`, `pg_isready` healthcheck |
 | `redis` | `redis:7` | no persistence; rate-limit store; `redis-cli ping` healthcheck |
-| `backend` | `backend/Dockerfile` (context: repo root) | stage 1 builds libcallanalyzer with CMake **and runs ctest during the build**; stage 2 is `python:3.12-slim` with the `.so` in `/usr/local/lib`, git (agent sandbox), the pinned requirements (including the LLM SDKs), non-root user `aegis`, volume `/data`. Entrypoint: print library version → `alembic upgrade head` → optional bootstrap of the seeded incident (`AEGIS_BOOTSTRAP_DEMO`, default true in compose, idempotent) → uvicorn on :8000. HTTP healthcheck on `/api/health`. Published on `127.0.0.1:${BACKEND_PORT:-8000}` only. |
+| `backend` | `backend/Dockerfile` (context: repo root) | stage 1 builds libcallanalyzer with CMake **and runs ctest during the build**; stage 2 is `python:3.12-slim` with the `.so` in `/usr/local/lib`, git (agent sandbox), the pinned requirements (including the LLM SDKs), non-root user `athena`, volume `/data`. Entrypoint: print library version → `alembic upgrade head` → optional bootstrap of the seeded incident (`ATHENA_BOOTSTRAP_DEMO`, default true in compose, idempotent) → uvicorn on :8000. HTTP healthcheck on `/api/health`. Published on `127.0.0.1:${BACKEND_PORT:-8000}` only. |
 | `frontend` | `frontend/Dockerfile` | node:22 build (runs Vitest) → nginx:1.27 serving the SPA, proxying `/api` only; `127.0.0.1:${FRONTEND_PORT:-8080}` |
 
 The compose file passes only an explicit list of variables to the backend.
 `.env` is used for substitution and never copied into the image
-(`.dockerignore` excludes `.env`, `.aegis-tokens`, venvs, builds and data).
-Required variables (`POSTGRES_PASSWORD`, `AEGIS_API_TOKENS`) fail fast with
+(`.dockerignore` excludes `.env`, `.athena-tokens`, venvs, builds and data).
+Required variables (`POSTGRES_PASSWORD`, `ATHENA_API_TOKENS`) fail fast with
 a hint to run `make env`.
 
 Secrets come only from `.env` (git-ignored); `.env.example` documents variables.

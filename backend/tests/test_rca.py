@@ -453,8 +453,8 @@ def test_investigate_reports_provider_fallback(tmp_path: Path) -> None:
     assert body["provider"] == "mock" and "ANTHROPIC_API_KEY not set" in body["provider_fallback_reason"]
 
 
-@pytest.mark.skipif(not (os.environ.get("AEGIS_RUN_LIVE_LLM_TESTS") == "1" and os.environ.get("ANTHROPIC_API_KEY")),
-                    reason="live Anthropic test is opt-in: set AEGIS_RUN_LIVE_LLM_TESTS=1 and ANTHROPIC_API_KEY")
+@pytest.mark.skipif(not (os.environ.get("ATHENA_RUN_LIVE_LLM_TESTS") == "1" and os.environ.get("ANTHROPIC_API_KEY")),
+                    reason="live Anthropic test is opt-in: set ATHENA_RUN_LIVE_LLM_TESTS=1 and ANTHROPIC_API_KEY")
 def test_live_anthropic_rca(ctx: InvestigationContext) -> None:
     provider = AnthropicProvider(os.environ["ANTHROPIC_API_KEY"])
     result = investigate(ctx, provider)

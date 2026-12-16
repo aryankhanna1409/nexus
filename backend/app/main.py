@@ -18,7 +18,7 @@ from app.security.middleware import (
 )
 from app.security.ratelimit import MemoryRateLimiter, RateLimiter, RedisRateLimiter
 
-API_TITLE = "Aegis-Net API"
+API_TITLE = "ATHENA API"
 
 
 def _limiter(settings: Settings) -> RateLimiter:
@@ -40,6 +40,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = make_session_factory(engine)
     app.state.llm = build_provider(settings)
     app.state.metrics = metrics
+    from app.observability.metrics import NetworkStateCollector
+    metrics.registry.register(NetworkStateCollector(app.state.session_factory))
     if app.state.llm.fallback_reason:
         log.warning("llm provider fallback", extra={"reason": app.state.llm.fallback_reason})
 

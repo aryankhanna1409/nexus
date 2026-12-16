@@ -2,7 +2,7 @@
 
 Tools receive validated, typed arguments and act only on:
 - the run's disposable workspace (through `CommandRunner`, fixed argv);
-- the Aegis-Net database (incidents, findings, simulated deployment registry);
+- the ATHENA database (incidents, findings, simulated deployment registry);
 - the simulator (deployment rollback is a *simulation*: telemetry is re-generated
   from the rollback point; no real infrastructure exists or is touched).
 """
@@ -109,7 +109,7 @@ class PatchArgs(_Args):
 
 
 class ApplyPatchArgs(_Args):
-    patch_path: str = Field(pattern=r"^\.aegis/patches/[0-9]{3}\.patch$")
+    patch_path: str = Field(pattern=r"^\.athena/patches/[0-9]{3}\.patch$")
 
 
 class DependencyArgs(_Args):
@@ -136,7 +136,7 @@ def inspect_repository(ctx: AgentContext, _args: NoArgs) -> dict[str, Any]:
     path, runner = ctx.need_workspace()
     log = runner.run("git", ["log", "--oneline", "-n", "10"])
     files = sorted(str(p.relative_to(path)) for p in path.rglob("*")
-                   if p.is_file() and ".git" not in p.parts and ".aegis" not in p.parts)
+                   if p.is_file() and ".git" not in p.parts and ".athena" not in p.parts)
     return {"files": files, "recent_commits": log.stdout.strip().splitlines()}
 
 
@@ -184,7 +184,7 @@ def run_tests(ctx: AgentContext, _args: NoArgs) -> dict[str, Any]:
 def run_security_scan(ctx: AgentContext, _args: NoArgs) -> dict[str, Any]:
     path, _ = ctx.need_workspace()
     findings = advisories.scan((path / "requirements.txt").read_text())
-    return {"scanner": "aegis-synthetic-advisory-db", "notice": advisories.notice(),
+    return {"scanner": "athena-synthetic-advisory-db", "notice": advisories.notice(),
             "findings": [f.to_dict() for f in findings]}
 
 
@@ -216,7 +216,7 @@ def inspect_logs(ctx: AgentContext, args: LogArgs) -> dict[str, Any]:
 
 
 def generate_patch(ctx: AgentContext, args: PatchArgs) -> dict[str, Any]:
-    """Proposes reverting the last commit's change to `file` (written to .aegis/patches, not applied)."""
+    """Proposes reverting the last commit's change to `file` (written to .athena/patches, not applied)."""
     path, runner = ctx.need_workspace()
     target = inside(path, args.file)
     if not target.is_file():
@@ -224,7 +224,7 @@ def generate_patch(ctx: AgentContext, args: PatchArgs) -> dict[str, Any]:
     diff = runner.run("git", ["diff", "HEAD", "HEAD~1", "--", args.file])
     if diff.returncode != 0 or not diff.stdout.strip():
         raise AgentToolError(f"no change to {args.file} in the last commit; nothing to revert")
-    patches = path / ".aegis" / "patches"
+    patches = path / ".athena" / "patches"
     patches.mkdir(parents=True, exist_ok=True)
     number = len(list(patches.glob("*.patch"))) + 1
     patch_path = patches / f"{number:03d}.patch"
@@ -422,6 +422,88 @@ def rollback_deployment(ctx: AgentContext, args: DeploymentArgs) -> dict[str, An
             "verification_run_id": outcome.run.id}
 
 
+def _mitigate(ctx: AgentContext, incident_id: str, fault_types: set[IncidentType],
+              after_onset_minutes: int = 30) -> tuple[IncidentRecord, PipelineRun, int, Any]:
+    """SIMULATED mitigation: the incident's run is re-simulated with the matching fault
+    stopped `after_onset_minutes` after the incident onset, and the result is stored as a
+    verification run (no incidents opened). Returns (incident, source run, epoch, outcome)."""
+    from app.services.pipeline import run_scenario
+
+    incident = ctx.incident(incident_id)
+    source = ctx.session.get(PipelineRun, incident.run_id)
+    assert source is not None
+    scenario = _scenario_from_run(source)
+    cells = set(ctx.session.scalars(select(IncidentCell.cell_id).where(
+        IncidentCell.incident_id == incident.incident_id)))
+    stop_minute = (incident.start_epoch - source.data_start_epoch) // 60 + after_onset_minutes
+    if stop_minute >= scenario.minutes - 45:
+        raise AgentToolError("not enough simulated time after the mitigation point to verify recovery")
+    specs, matched = [], False
+    for spec in scenario.incidents:
+        if spec.type in fault_types and spec.target in cells and spec.start_minute < stop_minute:
+            spec = replace(spec, duration_minutes=max(1, stop_minute - spec.start_minute))
+            matched = True
+        specs.append(spec)
+    if not matched:
+        raise AgentToolError("no fault of this kind is active on the incident's cells")
+    outcome = run_scenario(ctx.session, replace(scenario, incidents=tuple(specs)), ctx.settings.data_dir,
+                           params={"purpose": "mitigation-verification", "source_run": source.id,
+                                   "stop_minute": stop_minute, "agent_run": ctx.run.run_id},
+                           correlate_flag=False)
+    epoch = source.data_start_epoch + stop_minute * 60
+    last_end = ctx.session.scalar(select(func.max(Anomaly.end_epoch)).where(
+        Anomaly.run_id == outcome.run.id, Anomaly.cell_id.in_(cells)))
+    incident.end_epoch = max(epoch, int(last_end or epoch))
+    incident.status = "mitigated"
+    ctx.run.summary = {**ctx.run.summary, "verification_run_id": outcome.run.id}
+    return incident, source, epoch, outcome
+
+
+def block_attack_sources(ctx: AgentContext, args: IncidentArgs) -> dict[str, Any]:
+    """SIMULATED firewall change: blocks every source IP the IDS saw attacking the incident's cells."""
+    incident = ctx.incident(args.incident_id)
+    cells = list(ctx.session.scalars(select(IncidentCell.cell_id).where(
+        IncidentCell.incident_id == incident.incident_id)))
+    rows = ctx.session.scalars(select(OperationalEventRecord).where(
+        OperationalEventRecord.run_id == incident.run_id, OperationalEventRecord.type == "security",
+        OperationalEventRecord.cell_id.in_(cells),
+        OperationalEventRecord.epoch.between(incident.start_epoch - 600, incident.start_epoch + 1800))).all()
+    ips = sorted({str(r.attributes.get("source_ip")) for r in rows if r.attributes.get("source_ip")})
+    nodes = sorted({r.node_id for r in rows if r.node_id})
+    if not ips:
+        raise AgentToolError("no attack sources recorded against the incident's cells")
+    incident, _, epoch, outcome = _mitigate(ctx, args.incident_id, {IncidentType.SECURITY_ATTACK})
+    rule_id = f"FW-{incident.incident_id}"
+    ctx.session.add(IncidentEventRecord(
+        incident_id=incident.incident_id, epoch=epoch, type="firewall_rule_applied",
+        description=f"(simulated) firewall rule {rule_id} drops traffic from {len(ips)} attacking source IPs "
+                    f"at the edge of {', '.join(nodes) or 'the gateway'}",
+        reference_id=rule_id, actor=f"agent:{ctx.run.run_id}"))
+    return {"simulated": True, "rule_id": rule_id, "blocked_ips": len(ips), "sample_ips": ips[:5],
+            "applied_at": iso(epoch), "verification_run_id": outcome.run.id}
+
+
+def revert_config_change(ctx: AgentContext, args: IncidentArgs) -> dict[str, Any]:
+    """SIMULATED config revert: restores the configuration that preceded the incident."""
+    incident = ctx.incident(args.incident_id)
+    cells = list(ctx.session.scalars(select(IncidentCell.cell_id).where(
+        IncidentCell.incident_id == incident.incident_id)))
+    change = ctx.session.scalars(select(OperationalEventRecord).where(
+        OperationalEventRecord.run_id == incident.run_id, OperationalEventRecord.type == "config_change",
+        OperationalEventRecord.cell_id.in_(cells), OperationalEventRecord.epoch <= incident.start_epoch + 300)
+        .order_by(OperationalEventRecord.epoch.desc())).first()
+    if change is None:
+        raise AgentToolError("no configuration change preceded the incident on its cells")
+    incident, _, epoch, outcome = _mitigate(ctx, args.incident_id, {IncidentType.MISCONFIGURATION})
+    change_id = str(change.attributes.get("change_id", change.event_id))
+    ctx.session.add(IncidentEventRecord(
+        incident_id=incident.incident_id, epoch=epoch, type="config_reverted",
+        description=f"(simulated) reverted {change_id} on {change.cell_id}: {change.message}",
+        reference_id=change_id, actor=f"agent:{ctx.run.run_id}"))
+    return {"simulated": True, "change_id": change_id, "cell_id": change.cell_id, "reverted_at": iso(epoch),
+            "verification_run_id": outcome.run.id}
+
+
 def restart_service(ctx: AgentContext, args: NodeArgs) -> dict[str, Any]:
     """SIMULATED restart: recorded as an operational event; no real service exists."""
     raise AgentToolError(f"restart of {args.node_id} is not simulated by the telemetry model; "
@@ -442,6 +524,12 @@ def close_incident(ctx: AgentContext, args: IncidentArgs) -> dict[str, Any]:
     ctx.session.add(IncidentEventRecord(incident_id=incident.incident_id, epoch=now, type="incident_resolved",
                                         description="Recovery verified after remediation; incident resolved",
                                         reference_id=ctx.run.run_id, actor=f"agent:{ctx.run.run_id}"))
+    from app.notify import notify
+    notify(ctx.session, "incident_resolved", incident.incident_id, f"Incident {incident.incident_id} resolved",
+           "Remediation applied and recovery verified against the pre-incident baseline.",
+           {"Severity": incident.severity, "Root cause": (incident.top_cause_type or "unknown").replace("_", " "),
+            "Agent run": ctx.run.run_id},
+           f"/incidents/{incident.incident_id}", "View incident")
     return {"incident_id": incident.incident_id, "status": "resolved"}
 
 
@@ -496,6 +584,8 @@ TOOLS: dict[str, AgentTool] = {t.name: t for t in (
     AgentTool("apply_patch", RiskClass.REQUIRES_APPROVAL, ApplyPatchArgs, apply_patch),
     AgentTool("modify_dependency", RiskClass.REQUIRES_APPROVAL, DependencyArgs, modify_dependency),
     AgentTool("restart_service", RiskClass.REQUIRES_APPROVAL, NodeArgs, restart_service),
+    AgentTool("block_attack_sources", RiskClass.REQUIRES_APPROVAL, IncidentArgs, block_attack_sources),
+    AgentTool("revert_config_change", RiskClass.REQUIRES_APPROVAL, IncidentArgs, revert_config_change),
     AgentTool("rollback_deployment", RiskClass.HIGH_RISK, DeploymentArgs, rollback_deployment),
     AgentTool("delete_infrastructure", RiskClass.BLOCKED, TargetArgs, delete_infrastructure),
 )}

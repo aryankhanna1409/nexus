@@ -32,7 +32,7 @@ from app.schemas.common import iso
 MAX_RESULT_CHARS = 16_000
 CONTEXT_MARKER = "INCIDENT_CONTEXT_JSON:"
 
-SYSTEM_PROMPT = """You are the root-cause analysis investigator of Aegis-Net, a network operations platform.
+SYSTEM_PROMPT = """You are the root-cause analysis investigator of ATHENA, a network operations platform.
 Investigate the incident using only the provided read-only tools, then answer.
 
 Rules:
@@ -43,7 +43,8 @@ Rules:
   hypotheses. Never present an inference or hypothesis as an established fact.
 - Correlation is not causation: confidence must reflect remaining uncertainty and may not exceed 0.95.
 - Recommend actions with an honest risk class (READ_ONLY, LOW_RISK, REQUIRES_APPROVAL, HIGH_RISK); a
-  production rollback is HIGH_RISK. Name an agent tool only if one fits (e.g. rollback_deployment).
+  production rollback is HIGH_RISK. Name an agent tool only if one fits (rollback_deployment, block_attack_sources,
+  revert_config_change).
 - Do not reveal private reasoning; give concise evidence and decision summaries.
 - When done, reply with exactly one JSON object and no other text, matching this JSON schema:
 """

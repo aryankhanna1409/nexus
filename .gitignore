@@ -24,6 +24,6 @@ venv/
 !.env.example
 *.pem
 *.key
-.aegis-tokens
+.athena-tokens
 
 .DS_Store

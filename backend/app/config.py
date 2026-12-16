@@ -39,20 +39,20 @@ def parse_token_specs(raw: str) -> tuple[TokenEntry, ...]:
     for item in filter(None, (part.strip() for part in raw.split(","))):
         match = _TOKEN_SPEC.match(item)
         if match is None:
-            raise ValueError("invalid AEGIS_API_TOKENS entry (expected name:role:sha256hex)")
+            raise ValueError("invalid ATHENA_API_TOKENS entry (expected name:role:sha256hex)")
         try:
             role = Role[match["role"].upper()]
         except KeyError as exc:
-            raise ValueError(f"unknown role {match['role']!r} in AEGIS_API_TOKENS") from exc
+            raise ValueError(f"unknown role {match['role']!r} in ATHENA_API_TOKENS") from exc
         entries.append(TokenEntry(match["name"], role, match["hash"]))
     if len({e.name for e in entries}) != len(entries):
-        raise ValueError("duplicate token names in AEGIS_API_TOKENS")
+        raise ValueError("duplicate token names in ATHENA_API_TOKENS")
     return tuple(entries)
 
 
 @dataclass(frozen=True)
 class Settings:
-    database_url: str = f"sqlite:///{REPO_ROOT / 'data' / 'aegis.db'}"
+    database_url: str = f"sqlite:///{REPO_ROOT / 'data' / 'athena.db'}"
     data_dir: Path = REPO_ROOT / "data"
     api_tokens: tuple[TokenEntry, ...] = field(default=(), repr=False)
     llm_provider: str = "mock"
@@ -68,7 +68,7 @@ class Settings:
     agent_allow_high_risk: bool = False
     agent_planner: str = "playbook"
     agent_autonomous: bool = False
-    agent_workspace_root: Path = Path("/tmp/aegis-agent-workspaces")
+    agent_workspace_root: Path = Path("/tmp/athena-agent-workspaces")
     log_level: str = "INFO"
 
     @staticmethod
@@ -81,8 +81,8 @@ class Settings:
 
         return Settings(
             database_url=e.get("DATABASE_URL", defaults.database_url),
-            data_dir=Path(e.get("AEGIS_DATA_DIR", str(defaults.data_dir))),
-            api_tokens=parse_token_specs(e.get("AEGIS_API_TOKENS", "")),
+            data_dir=Path(e.get("ATHENA_DATA_DIR", str(defaults.data_dir))),
+            api_tokens=parse_token_specs(e.get("ATHENA_API_TOKENS", "")),
             llm_provider=e.get("LLM_PROVIDER", "mock").strip().lower() or "mock",
             model_name=e.get("MODEL_NAME", ""),
             anthropic_api_key=e.get("ANTHROPIC_API_KEY", ""),
@@ -91,8 +91,8 @@ class Settings:
             nim_base_url=e.get("NIM_BASE_URL", "").strip() or defaults.nim_base_url,
             local_llm_base_url=e.get("LOCAL_LLM_BASE_URL", ""),
             redis_url=e.get("REDIS_URL", ""),
-            rate_limit_per_minute=int(e.get("AEGIS_RATE_LIMIT_PER_MINUTE", "120")),
-            max_request_bytes=int(e.get("AEGIS_MAX_REQUEST_BYTES", "1000000")),
+            rate_limit_per_minute=int(e.get("ATHENA_RATE_LIMIT_PER_MINUTE", "120")),
+            max_request_bytes=int(e.get("ATHENA_MAX_REQUEST_BYTES", "1000000")),
             agent_allow_high_risk=flag("AGENT_ALLOW_HIGH_RISK"),
             agent_planner=e.get("AGENT_PLANNER", "playbook").strip().lower() or "playbook",
             agent_autonomous=flag("AGENT_AUTONOMOUS"),

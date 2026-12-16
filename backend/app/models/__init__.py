@@ -18,6 +18,7 @@ from app.models.telemetry import (
     CallAnomalyRecord,
     CallCellStatistics,
     Deployment,
+    MLAnomalyRecord,
     NetworkMetric,
     OperationalEventRecord,
     PipelineRun,
@@ -26,6 +27,10 @@ from app.models.telemetry import (
 __all__ = [
     "AgentActionRecord", "AgentRun", "Anomaly", "AuditLogRecord", "Base", "CallAnalysisRun",
     "CallAnomalyRecord", "CallCellStatistics", "Deployment", "IncidentAnomaly", "IncidentCell",
-    "IncidentEventRecord", "IncidentRecord", "NetworkMetric", "OperationalEventRecord", "PipelineRun",
+    "IncidentEventRecord", "IncidentRecord", "MLAnomalyRecord", "NetworkMetric", "OperationalEventRecord", "PipelineRun",
     "RecommendationRecord", "ReportRecord", "RootCauseAnalysisRecord", "SecurityFindingRecord",
 ]
+
+from app.notify import Notification  # noqa: E402  (registers the notifications table)
+
+__all__ += ["Notification"]

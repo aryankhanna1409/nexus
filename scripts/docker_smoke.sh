@@ -5,7 +5,7 @@
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
-PROJECT="aegis-smoke"
+PROJECT="athena-smoke"
 PORT="${SMOKE_PORT:-18000}"
 UI_PORT="${SMOKE_UI_PORT:-18080}"
 export BACKEND_PORT="$PORT" FRONTEND_PORT="$UI_PORT"
@@ -52,7 +52,7 @@ curl -fsS "http://127.0.0.1:$UI_PORT/" | grep -q '<div id="root">' && echo "fron
 echo "frontend proxy: $(curl -fsS -H "Authorization: Bearer $(token viewer)" "http://127.0.0.1:$UI_PORT/api/network/overview" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("health_score", d["health_score"], "active_incidents", d["active_incidents"])')"
 code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$UI_PORT/metrics")"
 echo "frontend /metrics -> $code (served by the SPA fallback, not proxied)"
-curl -fsS "http://127.0.0.1:$UI_PORT/metrics" | grep -q "aegis_http_requests_total" && { echo "metrics leaked through proxy"; exit 1; } || true
+curl -fsS "http://127.0.0.1:$UI_PORT/metrics" | grep -q "athena_http_requests_total" && { echo "metrics leaked through proxy"; exit 1; } || true
 compose logs backend 2>&1 | grep -E "libcallanalyzer|Running upgrade|bootstrap pipeline completed" | head -5
 if [ "${SMOKE_UI_CHECK:-0}" = "1" ]; then
   # Browser check of every dashboard page (Playwright container on the host network).

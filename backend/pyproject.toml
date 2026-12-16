@@ -1,7 +1,7 @@
 [project]
-name = "aegis-net-backend"
+name = "athena-net-backend"
 version = "0.1.0"
-description = "Aegis-Net backend: call-log analysis binding and (later) analytics, RCA and agent services"
+description = "ATHENA backend: call-log analysis binding and (later) analytics, RCA and agent services"
 requires-python = ">=3.12"
 dependencies = []
 

@@ -15,7 +15,7 @@ See README §8 for the control summary and `ARCHITECTURE.md` §3.7–3.7a and §
 
 ## Operational guidance
 
-- Generate credentials with `make env`. Keep `.env` and `.aegis-tokens` private; both are git- and
+- Generate credentials with `make env`. Keep `.env` and `.athena-tokens` private; both are git- and
   docker-ignored.
 - Keep `AGENT_ALLOW_HIGH_RISK=false` except for demonstrations.
 - `/metrics` has no authentication. In Docker it isn't routed through the dashboard proxy; keep it internal.
